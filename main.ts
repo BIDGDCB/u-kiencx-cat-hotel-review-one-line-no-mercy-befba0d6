@@ -15,16 +15,25 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-const line = ENTRY.trim();
-if (line.length > MAX_CHARS) {
-  fail(`entry is ${line.length} characters, over the ${MAX_CHARS} limit`);
+function validateEntry(raw: string): string {
+  const line = raw.trim();
+  if (line.length === 0) {
+    fail("entry is blank");
+  }
+  if (line.length > MAX_CHARS) {
+    fail(`entry is ${line.length} characters, over the ${MAX_CHARS} limit`);
+  }
+  if (/[\r\n]/.test(line)) {
+    fail("entry must be a single line");
+  }
+  // A one-liner needs at least one letter, not just punctuation or digits.
+  if (!/[A-Za-z]/.test(line)) {
+    fail("entry must contain at least one letter");
+  }
+  return line;
 }
-if (/[\r\n]/.test(line)) {
-  fail("entry must be a single line");
-}
-if (line.length === 0) {
-  fail("entry is blank");
-}
+
+const line = validateEntry(ENTRY);
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
