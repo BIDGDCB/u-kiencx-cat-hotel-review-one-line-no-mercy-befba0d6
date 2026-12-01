@@ -1,42 +1,34 @@
-// Cat Hotel Review: One Line, No Mercy — one line, at most 159 characters. The program checks the line
-// against the gate (single line, 1-159 characters, not only whitespace) and writes it to
-// entry.txt under $MAKEFUN_OUTPUT_DIR (or /output when unset).
+// Cat Hotel Review: One Line, No Mercy.
+// A hotel review written by a very unimpressed cat guest.
+// The entry is gated (one line, 1-159 characters, has a letter) and then
+// written to entry.txt under $MAKEFUN_OUTPUT_DIR (or /output when unset).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const MAX_CHARS = 159;
-
-// The line:
 const ENTRY =
   "One star. The food arrives whenever the staff feels like it, the bed is my human's face, and housekeeping keeps vacuuming my favourite sunbeam. Never leaving.";
 
-function fail(message: string): never {
-  console.error(`error: ${message}`);
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const entryPath = join(outputDir, "entry.txt");
+
+function die(reason: string): never {
+  console.error(`entry rejected: ${reason}`);
   process.exit(1);
 }
 
-function validateEntry(raw: string): string {
-  const line = raw.trim();
-  if (line.length === 0) {
-    fail("entry is blank");
-  }
-  if (line.length > MAX_CHARS) {
-    fail(`entry is ${line.length} characters, over the ${MAX_CHARS} limit`);
-  }
-  if (/[\r\n]/.test(line)) {
-    fail("entry must be a single line");
-  }
-  // A one-liner needs at least one letter, not just punctuation or digits.
-  if (!/[A-Za-z]/.test(line)) {
-    fail("entry must contain at least one letter");
-  }
-  return line;
+function checkEntry(text: string): string {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) die("the entry is empty");
+  if (trimmed.length > MAX_CHARS)
+    die(`the entry runs ${trimmed.length} characters, over the ${MAX_CHARS} limit`);
+  if (trimmed.includes("\n") || trimmed.includes("\r") || trimmed.includes("\t"))
+    die("the entry must fit on one line with no tabs");
+  if (!/[a-z]/i.test(trimmed)) die("the entry needs at least one letter");
+  return trimmed;
 }
 
-const line = validateEntry(ENTRY);
-
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-mkdirSync(outDir, { recursive: true });
-const outPath = join(outDir, "entry.txt");
-writeFileSync(outPath, line, "utf8");
-console.log(`wrote ${line.length} characters to ${outPath}`);
+const finalLine = checkEntry(ENTRY);
+mkdirSync(outputDir, { recursive: true });
+writeFileSync(entryPath, finalLine, "utf8");
+console.log(`wrote ${finalLine.length} characters to ${entryPath}`);
